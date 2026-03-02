@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Supermercado Completo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        body { -webkit-tap-highlight-color: transparent; padding-bottom: 100px; background-color: #f3f4f6; }
+        /* Ocultar scrollbar pero permitir scroll */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // LISTA COMPLETA COMBINADA
+        const initialData = [
+            // --- LÁCTEOS Y HUEVOS ---
+            { id: 101, freq: "MENSUAL", cat: "Lácteos", name: "Leche Larga Vida", unit: "Caja/Lt", estQty: 16, estPrice: 4000 },
+            { id: 102, freq: "QUINCENAL", cat: "Lácteos", name: "Huevos AA/AAA", unit: "Panal", estQty: 2, estPrice: 16000 },
+            { id: 103, freq: "SEMANAL", cat: "Lácteos", name: "Queso Costeño/Cuajada", unit: "Libra", estQty: 2, estPrice: 12000 },
+            { id: 104, freq: "SEMANAL", cat: "Lácteos", name: "Queso Mozzarella/Tajado", unit: "Paquete", estQty: 1, estPrice: 15000 },
+            { id: 105, freq: "SEMANAL", cat: "Lácteos", name: "Mantequilla/Margarina", unit: "Barra", estQty: 1, estPrice: 8500 },
+            { id: 106, freq: "SEMANAL", cat: "Lácteos", name: "Yogurt Familiar", unit: "Garrafa", estQty: 1, estPrice: 11000 },
+
+            // --- GRANOS Y DESPENSA ---
+            { id: 201, freq: "MENSUAL", cat: "Granos", name: "Arroz Blanco", unit: "Arroba", estQty: 1, estPrice: 48000 },
+            { id: 202, freq: "MENSUAL", cat: "Granos", name: "Frijol Bola Roja/Cargamanto", unit: "Libra", estQty: 4, estPrice: 5500 },
+            { id: 203, freq: "MENSUAL", cat: "Granos", name: "Lentejas", unit: "Libra", estQty: 4, estPrice: 3500 },
+            { id: 204, freq: "MENSUAL", cat: "Granos", name: "Garbanzos / Blanquillos", unit: "Libra", estQty: 2, estPrice: 4000 },
+            { id: 205, freq: "MENSUAL", cat: "Pastas", name: "Espagueti / Fideos", unit: "Paquete", estQty: 6, estPrice: 4500 },
+            { id: 206, freq: "MENSUAL", cat: "Despensa", name: "Aceite Vegetal", unit: "Litro", estQty: 3, estPrice: 12000 },
+            { id: 207, freq: "MENSUAL", cat: "Despensa", name: "Azúcar", unit: "Kilo", estQty: 3, estPrice: 4500 },
+            { id: 208, freq: "MENSUAL", cat: "Despensa", name: "Sal Refinada", unit: "Kilo", estQty: 1, estPrice: 2000 },
+            { id: 209, freq: "MENSUAL", cat: "Despensa", name: "Panela", unit: "Atado/Bloque", estQty: 2, estPrice: 6000 },
+            { id: 210, freq: "MENSUAL", cat: "Despensa", name: "Harina (Arepas)", unit: "Kilo", estQty: 3, estPrice: 4200 },
+            { id: 211, freq: "MENSUAL", cat: "Despensa", name: "Harina de Trigo", unit: "Libra", estQty: 1, estPrice: 2500 },
+
+            // --- CARNES Y PROTEÍNA ---
+            { id: 301, freq: "QUINCENAL", cat: "Carnes", name: "Carne Res (Sudar/Asar)", unit: "Libra", estQty: 4, estPrice: 13500 },
+            { id: 302, freq: "QUINCENAL", cat: "Carnes", name: "Carne Molida", unit: "Libra", estQty: 3, estPrice: 12000 },
+            { id: 303, freq: "QUINCENAL", cat: "Carnes", name: "Pechuga de Pollo", unit: "Libra", estQty: 4, estPrice: 9500 },
+            { id: 304, freq: "QUINCENAL", cat: "Carnes", name: "Pierna Pernil / Alas", unit: "Libra", estQty: 4, estPrice: 6500 },
+            { id: 305, freq: "QUINCENAL", cat: "Carnes", name: "Cerdo (Lomo/Chuleta)", unit: "Libra", estQty: 3, estPrice: 11000 },
+            { id: 306, freq: "MENSUAL", cat: "Enlatados", name: "Atún en aceite/agua", unit: "Lata", estQty: 6, estPrice: 6500 },
+            { id: 307, freq: "QUINCENAL", cat: "Fríos", name: "Salchichas (Manguera/Ranchera)", unit: "Paquete", estQty: 2, estPrice: 9000 },
+            { id: 308, freq: "QUINCENAL", cat: "Fríos", name: "Jamón / Mortadela", unit: "Paquete", estQty: 1, estPrice: 10000 },
+
+            // --- PANADERÍA Y MECATO (NUEVO) ---
+            { id: 401, freq: "SEMANAL", cat: "Panadería", name: "Pan Tajado (Blanco/Integral)", unit: "Paquete", estQty: 2, estPrice: 5500 },
+            { id: 402, freq: "SEMANAL", cat: "Panadería", name: "Panes (Hamburguesa/Perro)", unit: "Paquete", estQty: 1, estPrice: 4500 },
+            { id: 403, freq: "SEMANAL", cat: "Panadería", name: "Tostadas", unit: "Paquete", estQty: 2, estPrice: 4000 },
+            { id: 404, freq: "SEMANAL", cat: "Mecato", name: "Papas Fritas (Paquete Grande)", unit: "Paquete", estQty: 2, estPrice: 8000 },
+            { id: 405, freq: "SEMANAL", cat: "Mecato", name: "Platanitos / De Todito", unit: "Paquete", estQty: 2, estPrice: 7500 },
+            { id: 406, freq: "MENSUAL", cat: "Mecato", name: "Galletas (Saltín/Dulces)", unit: "Taco", estQty: 6, estPrice: 5000 },
+            { id: 407, freq: "MENSUAL", cat: "Mecato", name: "Maíz Pira (Crispetas)", unit: "Libra", estQty: 2, estPrice: 3500 },
+            { id: 408, freq: "SEMANAL", cat: "Mecato", name: "Ponqués (Gala/Chocoramo)", unit: "Paquete/Und", estQty: 5, estPrice: 2500 },
+
+            // --- FRUVER (FRUTAS Y VERDURAS) ---
+            { id: 501, freq: "QUINCENAL", cat: "Verduras", name: "Cebolla Larga (Junca)", unit: "Atado", estQty: 1, estPrice: 3000 },
+            { id: 502, freq: "QUINCENAL", cat: "Verduras", name: "Cebolla Cabezona", unit: "Libra", estQty: 2, estPrice: 2500 },
+            { id: 503, freq: "QUINCENAL", cat: "Verduras", name: "Tomate Chonto/Guiso", unit: "Libra", estQty: 4, estPrice: 3000 },
+            { id: 504, freq: "QUINCENAL", cat: "Verduras", name: "Papa Pastusa/Sabanera", unit: "Libra", estQty: 10, estPrice: 2000 },
+            { id: 505, freq: "QUINCENAL", cat: "Verduras", name: "Plátano (Verde/Maduro)", unit: "Unidad", estQty: 8, estPrice: 1500 },
+            { id: 506, freq: "QUINCENAL", cat: "Verduras", name: "Zanahoria / Pimentón", unit: "Libra", estQty: 2, estPrice: 2000 },
+            { id: 507, freq: "QUINCENAL", cat: "Verduras", name: "Ajo", unit: "Malla/Cab", estQty: 1, estPrice: 2000 },
+            { id: 508, freq: "QUINCENAL", cat: "Frutas", name: "Limones", unit: "Libra", estQty: 2, estPrice: 3000 },
+            { id: 509, freq: "QUINCENAL", cat: "Frutas", name: "Fruta Jugo (Mora/Lulo)", unit: "Libra", estQty: 4, estPrice: 4000 },
+            { id: 510, freq: "QUINCENAL", cat: "Frutas", name: "Fruta Mano (Banano/Manzana)", unit: "Unidad", estQty: 12, estPrice: 800 },
+            { id: 511, freq: "SEMANAL", cat: "Verduras", name: "Cilantro / Perejil", unit: "Manojo", estQty: 1, estPrice: 1000 },
+
+            // --- BEBIDAS Y SALSAS ---
+            { id: 601, freq: "MENSUAL", cat: "Bebidas", name: "Café Molido/Instantáneo", unit: "Libra", estQty: 1, estPrice: 18000 },
+            { id: 602, freq: "MENSUAL", cat: "Bebidas", name: "Chocolate de Mesa", unit: "Libra", estQty: 2, estPrice: 8000 },
+            { id: 603, freq: "SEMANAL", cat: "Bebidas", name: "Gaseosa (Coca-Cola/Otras)", unit: "Mega", estQty: 2, estPrice: 7000 },
+            { id: 604, freq: "MENSUAL", cat: "Salsas", name: "Salsa de Tomate", unit: "Doypack", estQty: 2, estPrice: 4500 },
+            { id: 605, freq: "MENSUAL", cat: "Salsas", name: "Mayonesa", unit: "Doypack", estQty: 1, estPrice: 5500 },
+
+            // --- ASEO Y HOGAR ---
+            { id: 701, freq: "MENSUAL", cat: "Aseo", name: "Papel Higiénico", unit: "Paquete 12", estQty: 1, estPrice: 22000 },
+            { id: 702, freq: "MENSUAL", cat: "Aseo", name: "Jabón de Ropa (Polvo/Líquido)", unit: "Kilo/Lt", estQty: 1, estPrice: 18000 },
+            { id: 703, freq: "MENSUAL", cat: "Aseo", name: "Jabón de Loza", unit: "Tarro", estQty: 1, estPrice: 6000 },
+            { id: 704, freq: "MENSUAL", cat: "Aseo", name: "Limpido / Blanqueador", unit: "Litro", estQty: 1, estPrice: 3000 },
+            { id: 705, freq: "MENSUAL", cat: "Aseo", name: "Jabón de Baño", unit: "Pack x3", estQty: 1, estPrice: 9000 },
+            { id: 706, freq: "MENSUAL", cat: "Aseo", name: "Crema Dental", unit: "Caja x2", estQty: 1, estPrice: 12000 },
+        ].map(i => ({...i, realQty: 0, realPrice: i.estPrice, checked: false}));
+
+        const App = () => {
+            const [items, setItems] = useState(() => {
+                const saved = localStorage.getItem('mercadoFullData');
+                return saved ? JSON.parse(saved) : initialData;
+            });
+            const [filterFreq, setFilterFreq] = useState("TODOS");
+            const [searchTerm, setSearchTerm] = useState("");
+            const [showAddModal, setShowAddModal] = useState(false);
+            const [newProduct, setNewProduct] = useState({ name: "", estPrice: "", estQty: 1, unit: "Und", cat: "Varios", freq: "MENSUAL" });
+
+            useEffect(() => {
+                localStorage.setItem('mercadoFullData', JSON.stringify(items));
+            }, [items]);
+
+            const formatCOP = (val) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(val);
+
+            const handleChange = (id, field, val) => {
+                setItems(prev => prev.map(item => item.id === id ? { ...item, [field]: parseFloat(val) || 0 } : item));
+            };
+
+            const toggleCheck = (id) => {
+                setItems(prev => prev.map(item => {
+                    if (item.id === id) {
+                        const newRealQty = (!item.checked && item.realQty === 0) ? item.estQty : item.realQty;
+                        return { ...item, checked: !item.checked, realQty: newRealQty };
+                    }
+                    return item;
+                }));
+            };
+
+            const addNewItem = () => {
+                if(!newProduct.name) return;
+                const newItem = {
+                    id: Date.now(),
+                    ...newProduct,
+                    realQty: newProduct.estQty, 
+                    realPrice: parseFloat(newProduct.estPrice) || 0,
+                    checked: true
+                };
+                setItems([...items, newItem]);
+                setShowAddModal(false);
+                setNewProduct({ name: "", estPrice: "", estQty: 1, unit: "Und", cat: "Varios", freq: "MENSUAL" });
+            };
+
+            const totals = useMemo(() => {
+                // Calcular totales basados en lo que se ve en pantalla (filtrado por frecuencia)
+                // OJO: Si filtro es TODOS, suma todo.
+                const relevantItems = filterFreq === "TODOS" ? items : items.filter(i => i.freq === filterFreq);
+                
+                const estimated = relevantItems.reduce((acc, i) => acc + (i.estQty * i.estPrice), 0);
+                const real = relevantItems.reduce((acc, i) => i.checked ? acc + (i.realQty * i.realPrice) : acc, 0);
+                return { estimated, real };
+            }, [items, filterFreq]);
+
+            const downloadCSV = () => {
+                const bom = "\uFEFF"; 
+                let csvContent = "data:text/csv;charset=utf-8," + bom;
+                csvContent += "Frecuencia,Categoria,Producto,Unidad,Cant. Sugerida,Precio Sugerido,Cant. Real,Precio Real,Total Pagado,Estado\n";
+                
+                items.forEach(item => {
+                    const totalReal = item.realQty * item.realPrice;
+                    const status = item.checked ? "Comprado" : "Pendiente";
+                    csvContent += `${item.freq},${item.cat},${item.name},${item.unit},${item.estQty},${item.estPrice},${item.realQty},${item.realPrice},${totalReal},${status}\n`;
+                });
+
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `Mercado_${new Date().toLocaleDateString('es-CO').replace(/\//g,'-')}.csv`);
+                document.body.appendChild(link);
+                link.click();
+            };
+
+            // Lógica de filtrado
+            const filteredItems = items.filter(item => {
+                const matchesFreq = filterFreq === "TODOS" || item.freq === filterFreq;
+                const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                      item.cat.toLowerCase().includes(searchTerm.toLowerCase());
+                return matchesFreq && matchesSearch;
+            });
+
+            return (
+                <div className="max-w-md mx-auto min-h-screen pb-24 relative">
+                    
+                    {/* Header Sticky */}
+                    <div className="sticky top-0 bg-white shadow-lg z-20 px-4 py-3 pb-2 rounded-b-xl">
+                        <div className="flex justify-between items-center mb-2">
+                            <h1 className="text-xl font-bold text-gray-800"><i className="fa-solid fa-basket-shopping text-blue-600 mr-2"></i>Mi Mercado</h1>
+                            <button onClick={downloadCSV} className="text-white bg-green-600 px-3 py-1 rounded-full text-xs font-bold shadow hover:bg-green-700">
+                                <i className="fa-solid fa-download mr-1"></i> Excel
+                            </button>
+                        </div>
+
+                        {/* Barra de Búsqueda */}
+                        <div className="relative mb-3">
+                            <i className="fa-solid fa-search absolute left-3 top-2.5 text-gray-400 text-sm"></i>
+                            <input 
+                                type="text" 
+                                placeholder="Buscar (ej. Pan, Arroz, Jabón)..." 
+                                className="w-full pl-9 pr-3 py-2 bg-gray-100 border-none rounded-lg text-sm focus:ring-2 focus:ring-blue-400 outline-none"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+                        
+                        {/* Totales */}
+                        <div className="grid grid-cols-2 gap-4 bg-blue-50 rounded-lg p-3 border border-blue-100 mb-2">
+                            <div>
+                                <p className="text-[10px] text-gray-500 uppercase font-bold">Presupuesto</p>
+                                <p className="text-base font-bold text-gray-700">{formatCOP(totals.estimated)}</p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-[10px] text-gray-500 uppercase font-bold">En Carrito (Real)</p>
+                                <p className={`text-xl font-black ${totals.real > totals.estimated ? 'text-red-500' : 'text-green-600'}`}>
+                                    {formatCOP(totals.real)}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Filtros Tabs */}
+                        <div className="flex gap-1 overflow-x-auto pb-1 no-scrollbar">
+                            {["TODOS", "MENSUAL", "QUINCENAL", "SEMANAL"].map(f => (
+                                <button 
+                                    key={f} 
+                                    onClick={() => setFilterFreq(f)}
+                                    className={`flex-1 text-[10px] font-bold py-2 px-3 rounded-lg whitespace-nowrap transition-colors ${filterFreq === f ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-500'}`}
+                                >
+                                    {f}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Lista de Items */}
+                    <div className="p-3 space-y-3">
+                        {filteredItems.length === 0 && (
+                            <div className="text-center text-gray-400 mt-10">
+                                <i className="fa-solid fa-carrot text-4xl mb-2"></i>
+                                <p>No encontramos productos.</p>
+                            </div>
+                        )}
+
+                        {filteredItems.map(item => {
+                            const isExpensive = item.realPrice > item.estPrice;
+                            return (
+                                <div key={item.id} className={`bg-white rounded-xl p-3 shadow-sm border-l-[6px] animate-fade-in ${item.checked ? 'border-green-500 bg-green-50/30' : 'border-gray-200'}`}>
+                                    
+                                    {/* Fila Principal */}
+                                    <div className="flex items-start gap-3 mb-2">
+                                        <div onClick={() => toggleCheck(item.id)} className={`min-w-[32px] h-8 flex items-center justify-center rounded-full cursor-pointer transition-colors shadow-sm ${item.checked ? 'bg-green-500 text-white' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
+                                            <i className="fa-solid fa-check text-sm"></i>
+                                        </div>
+                                        <div className="flex-1 w-full">
+                                            <div className="flex justify-between items-start">
+                                                <h3 className={`font-bold text-sm leading-tight ${item.checked ? 'line-through text-gray-400' : 'text-gray-800'}`}>{item.name}</h3>
+                                                <span className="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-bold uppercase">{item.cat}</span>
+                                            </div>
+                                            <p className="text-[11px] text-gray-400 mt-0.5">
+                                                Meta: {item.estQty} {item.unit} x {formatCOP(item.estPrice)}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Inputs de Edición (Siempre visibles pero sutiles) */}
+                                    <div className="flex gap-2 items-end mt-2 pl-11">
+                                        <div className="flex-1">
+                                            <label className="text-[9px] font-bold text-gray-400 uppercase block ml-1">Cant.</label>
+                                            <input 
+                                                type="number" 
+                                                value={item.realQty}
+                                                onClick={(e) => e.target.select()}
+                                                onChange={(e) => handleChange(item.id, 'realQty', e.target.value)}
+                                                className={`w-full bg-gray-50 border border-gray-200 rounded px-2 py-1.5 text-center font-bold text-sm outline-none focus:border-blue-500 ${item.checked && item.realQty > 0 ? 'text-gray-800' : 'text-gray-400'}`}
+                                            />
+                                        </div>
+                                        <div className="flex-[1.5]">
+                                            <label className="text-[9px] font-bold text-gray-400 uppercase block ml-1">Precio Real</label>
+                                            <input 
+                                                type="number" 
+                                                value={item.realPrice} 
+                                                onClick={(e) => e.target.select()}
+                                                onChange={(e) => handleChange(item.id, 'realPrice', e.target.value)}
+                                                className={`w-full bg-gray-50 border border-gray-200 rounded px-2 py-1.5 text-center font-bold text-sm outline-none focus:border-blue-500 ${isExpensive ? 'text-red-500' : 'text-green-600'}`}
+                                            />
+                                        </div>
+                                        <div className="flex-[1.5] text-right pb-1">
+                                             <span className="text-[10px] text-gray-400 block">Total Item</span>
+                                             <span className="font-bold text-sm text-gray-700">{formatCOP(item.realQty * item.realPrice)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Botón Flotante Agregar */}
+                    <button 
+                        onClick={() => setShowAddModal(true)}
+                        className="fixed bottom-6 right-6 bg-blue-600 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-2xl z-30 hover:bg-blue-700 hover:scale-105 transition-transform"
+                    >
+                        <i className="fa-solid fa-plus"></i>
+                    </button>
+
+                    {/* Modal Agregar Item */}
+                    {showAddModal && (
+                        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4 animate-fade-in">
+                            <div className="bg-white w-full max-w-sm rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h2 className="text-lg font-bold text-gray-800">Agregar Producto</h2>
+                                    <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-red-500"><i className="fa-solid fa-xmark text-xl"></i></button>
+                                </div>
+                                
+                                <div className="space-y-3">
+                                    <input className="w-full bg-gray-100 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500" placeholder="Nombre (ej. Pañitos)" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} autoFocus />
+                                    
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <input type="number" className="w-full bg-gray-100 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500" placeholder="Precio ($)" value={newProduct.estPrice} onChange={e => setNewProduct({...newProduct, estPrice: e.target.value})} />
+                                        <input type="number" className="w-full bg-gray-100 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500" placeholder="Cantidad" value={newProduct.estQty} onChange={e => setNewProduct({...newProduct, estQty: e.target.value})} />
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <select className="bg-gray-100 rounded-lg p-3 text-sm" value={newProduct.freq} onChange={e => setNewProduct({...newProduct, freq: e.target.value})}>
+                                            <option value="MENSUAL">Mensual</option>
+                                            <option value="QUINCENAL">Quincenal</option>
+                                            <option value="SEMANAL">Semanal</option>
+                                        </select>
+                                        <input className="w-full bg-gray-100 border-none rounded-lg p-3 text-sm" placeholder="Unidad (Kg, Paq)" value={newProduct.unit} onChange={e => setNewProduct({...newProduct, unit: e.target.value})} />
+                                    </div>
+                                </div>
+
+                                <button onClick={addNewItem} className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg mt-6 hover:bg-blue-700 shadow-lg shadow-blue-200">
+                                    Guardar en Lista
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
