@@ -1,5 +1,3 @@
-<!DOCTYPE html>
-<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -97,6 +95,9 @@
             { id: 705, freq: "MENSUAL", cat: "Aseo", name: "Jabón de Baño", unit: "Pack x3", estQty: 1, estPrice: 9000 },
             { id: 706, freq: "MENSUAL", cat: "Aseo", name: "Crema Dental", unit: "Caja x2", estQty: 1, estPrice: 12000 },
         ].map(i => ({...i, realQty: 0, realPrice: i.estPrice, checked: false}));
+        
+        // Obtenemos las categorías únicas para los filtros
+        const categories = ["TODAS", ...new Set(initialData.map(item => item.cat))];
 
         const App = () => {
             const [items, setItems] = useState(() => {
@@ -104,6 +105,7 @@
                 return saved ? JSON.parse(saved) : initialData;
             });
             const [filterFreq, setFilterFreq] = useState("TODOS");
+            const [filterCat, setFilterCat] = useState("TODAS"); // <-- NUEVO ESTADO PARA CATEGORÍA
             const [searchTerm, setSearchTerm] = useState("");
             const [showAddModal, setShowAddModal] = useState(false);
             const [newProduct, setNewProduct] = useState({ name: "", estPrice: "", estQty: 1, unit: "Und", cat: "Varios", freq: "MENSUAL" });
@@ -142,15 +144,23 @@
                 setNewProduct({ name: "", estPrice: "", estQty: 1, unit: "Und", cat: "Varios", freq: "MENSUAL" });
             };
 
+            // Lógica de filtrado combinada
+            const filteredItems = useMemo(() => items.filter(item => {
+                const matchesFreq = filterFreq === "TODOS" || item.freq === filterFreq;
+                const matchesCat = filterCat === "TODAS" || item.cat === filterCat; // <-- LÓGICA DE FILTRO POR CATEGORÍA
+                const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                      item.cat.toLowerCase().includes(searchTerm.toLowerCase());
+                return matchesFreq && matchesCat && matchesSearch; // <-- AHORA LOS 3 FILTROS TRABAJAN JUNTOS
+            }), [items, filterFreq, filterCat, searchTerm]);
+
+
             const totals = useMemo(() => {
-                // Calcular totales basados en lo que se ve en pantalla (filtrado por frecuencia)
-                // OJO: Si filtro es TODOS, suma todo.
-                const relevantItems = filterFreq === "TODOS" ? items : items.filter(i => i.freq === filterFreq);
-                
-                const estimated = relevantItems.reduce((acc, i) => acc + (i.estQty * i.estPrice), 0);
-                const real = relevantItems.reduce((acc, i) => i.checked ? acc + (i.realQty * i.realPrice) : acc, 0);
+                // Los totales ahora se calculan sobre los items ya filtrados y visibles en pantalla
+                const estimated = filteredItems.reduce((acc, i) => acc + (i.estQty * i.estPrice), 0);
+                const real = filteredItems.reduce((acc, i) => i.checked ? acc + (i.realQty * i.realPrice) : acc, 0);
                 return { estimated, real };
-            }, [items, filterFreq]);
+            }, [filteredItems]); // <-- El cálculo depende de los items filtrados
+
 
             const downloadCSV = () => {
                 const bom = "\uFEFF"; 
@@ -170,14 +180,6 @@
                 document.body.appendChild(link);
                 link.click();
             };
-
-            // Lógica de filtrado
-            const filteredItems = items.filter(item => {
-                const matchesFreq = filterFreq === "TODOS" || item.freq === filterFreq;
-                const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                                      item.cat.toLowerCase().includes(searchTerm.toLowerCase());
-                return matchesFreq && matchesSearch;
-            });
 
             return (
                 <div className="max-w-md mx-auto min-h-screen pb-24 relative">
@@ -217,17 +219,32 @@
                             </div>
                         </div>
 
-                        {/* Filtros Tabs */}
-                        <div className="flex gap-1 overflow-x-auto pb-1 no-scrollbar">
-                            {["TODOS", "MENSUAL", "QUINCENAL", "SEMANAL"].map(f => (
-                                <button 
-                                    key={f} 
-                                    onClick={() => setFilterFreq(f)}
-                                    className={`flex-1 text-[10px] font-bold py-2 px-3 rounded-lg whitespace-nowrap transition-colors ${filterFreq === f ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-500'}`}
-                                >
-                                    {f}
-                                </button>
-                            ))}
+                        {/* Filtros */}
+                        <div className="space-y-1">
+                            {/* Filtros por Frecuencia */}
+                            <div className="flex gap-1 overflow-x-auto pb-1 no-scrollbar">
+                                {["TODOS", "MENSUAL", "QUINCENAL", "SEMANAL"].map(f => (
+                                    <button 
+                                        key={f} 
+                                        onClick={() => setFilterFreq(f)}
+                                        className={`flex-1 text-[10px] font-bold py-2 px-3 rounded-lg whitespace-nowrap transition-colors ${filterFreq === f ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-500'}`}
+                                    >
+                                        {f}
+                                    </button>
+                                ))}
+                            </div>
+                             {/* --- NUEVO: FILTROS POR CATEGORÍA --- */}
+                            <div className="flex gap-1 overflow-x-auto pb-1 no-scrollbar">
+                                {categories.map(c => (
+                                    <button 
+                                        key={c} 
+                                        onClick={() => setFilterCat(c)}
+                                        className={`flex-shrink-0 text-[10px] font-bold py-2 px-3 rounded-lg whitespace-nowrap transition-colors ${filterCat === c ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-800'}`}
+                                    >
+                                        {c}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
@@ -343,5 +360,6 @@
     </script>
 </body>
 </html>
+
 
 
